@@ -55,6 +55,14 @@ La Action **Actualizar datos desde GeoGestión** (`.github/workflows/actualizar-
 - No se publican los registros con verificación **Rechazado**.
 - Si la descarga falla o viene vacía, el archivo anterior no se toca.
 
+### Archivo para la app de análisis electoral
+
+Después de la descarga, `scripts/generar_electoral.py` arma `data/intervenciones-electoral.json`, que lee la app de análisis electoral (Google Apps Script) para el mapa y las cantidades por circuito.
+
+- Usa las categorías de esa app: Semáforos nuevos (solo tipo *Nuevos*), Refugios nuevos (comunes + inteligentes), Veredas saneadas, Plazas revalorizadas, Murales, Puntos verdes, Bolsones, Tulipanes, Botellones, Totem solar, Cuadras pavimentadas, Cuadras repavimentadas, Alumbrado público, El gas llega a tu casa y EDUCÁ.
+- El circuito se asigna por punto en polígono con `data/circuitos.geojson`; las cuadras toman el circuito de su punto medio. Lo que cae fuera de todos los circuitos no se publica.
+- No necesita librerías externas. Si falla, la Action sigue y queda el archivo anterior.
+
 ### Cargar el usuario y la contraseña (una sola vez)
 
 1. En GitHub, abrir el repositorio y entrar a **Settings > Secrets and variables > Actions**.

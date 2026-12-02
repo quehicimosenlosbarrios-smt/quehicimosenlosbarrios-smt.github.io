@@ -37,10 +37,15 @@ jobs:
         continue-on-error: true
         run: python scripts/descargar_presupuesto_participativo.py 2025
 
+      - name: Armar archivo para la app electoral (Apps Script)
+        # si falla, se mantiene el archivo anterior y sigue la actualización
+        continue-on-error: true
+        run: python scripts/generar_electoral.py
+
       - name: Guardar cambios
         run: |
           mkdir -p img/fotos
-          git add data/intervenciones.csv data/actualizacion.json data/presupuesto-participativo-*.json img/fotos
+          git add data/intervenciones.csv data/intervenciones-electoral.json data/actualizacion.json data/presupuesto-participativo-*.json img/fotos
           if git diff --cached --quiet; then
             echo "Sin cambios en los datos."
             exit 0
