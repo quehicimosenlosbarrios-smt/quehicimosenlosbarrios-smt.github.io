@@ -5,16 +5,19 @@ diaria desde GeoGestión.
 
 - Traduce los nombres de GeoGestión a las categorías que usa la app electoral
   (por ejemplo "Plan veredas sanas" -> "Veredas saneadas").
-- Asigna el circuito electoral con un cruce punto en polígono contra
-  data/circuitos.geojson. Las cuadras (filas con el mismo id_cuadra) se arman
-  como líneas y toman el circuito de su punto medio.
-- Los registros que caen fuera de todos los circuitos no se publican.
+- Asigna el circuito electoral con el mismo criterio que la app "Qué hicimos
+  en los barrios": punto en polígono contra data/circuitos.geojson y, si el
+  punto cae entre polígonos o fuera del límite, el circuito más cercano a
+  menos de 500 m. Las cuadras (filas con el mismo id_cuadra) se arman como
+  líneas y toman el circuito del punto medio entre inicio y fin.
+- Los registros a más de 500 m de todo circuito no se publican.
 - Si data/intervenciones.csv no existe o queda vacío, no toca el archivo anterior.
 
 No necesita librerías externas.
 """
 import csv
 import json
+import math
 import os
 import sys
 from collections import Counter, OrderedDict
@@ -108,14 +111,41 @@ def cargar_circuitos():
     return lista
 
 
-def buscar_circuito(circuitos, lat, lng):
+def distancia_borde(lat, lng, poligonos):
+    """Distancia aproximada en metros del punto al borde del polígono (igual que js/app.js)."""
+    kx = 111320 * math.cos(math.radians(lat))
+    ky = 110540
+    mejor = float("inf")
+    for pol in poligonos:
+        for anillo in pol:
+            for i in range(1, len(anillo)):
+                ax, ay = (anillo[i - 1][0] - lng) * kx, (anillo[i - 1][1] - lat) * ky
+                bx, by = (anillo[i][0] - lng) * kx, (anillo[i][1] - lat) * ky
+                dx, dy = bx - ax, by - ay
+                largo = dx * dx + dy * dy
+                t = max(0.0, min(1.0, -(ax * dx + ay * dy) / largo)) if largo else 0.0
+                mejor = min(mejor, math.hypot(ax + t * dx, ay + t * dy))
+    return mejor
+
+
+def buscar_circuito(circuitos, lat, lng, max_metros=500):
+    """
+    Mismo criterio que la app "Qué hicimos en los barrios" (js/app.js, featureAt):
+    el circuito que contiene el punto o, si cae en una rendija entre polígonos
+    (p. ej. sobre una avenida) o fuera del límite, el más cercano a menos de 500 m.
+    """
     for codigo, poligonos, (x0, y0, x1, y1) in circuitos:
         if not (x0 <= lng <= x1 and y0 <= lat <= y1):
             continue
         for pol in poligonos:
             if en_anillo(lng, lat, pol[0]) and not any(en_anillo(lng, lat, h) for h in pol[1:]):
                 return codigo
-    return None
+    mejor, mejor_d = None, max_metros
+    for codigo, poligonos, _bbox in circuitos:
+        d = distancia_borde(lat, lng, poligonos)
+        if d < mejor_d:
+            mejor, mejor_d = codigo, d
+    return mejor
 
 
 def num(v):
@@ -174,12 +204,9 @@ def main():
         if len(puntos) < 2:
             fuera[cat] += 1
             continue
-        # circuito según el punto medio del tramo central
-        m = len(puntos) // 2
-        a, b = puntos[m - 1], puntos[m]
+        # circuito según el punto medio entre inicio y fin (igual que js/app.js)
+        a, b = puntos[0], puntos[-1]
         circuito = buscar_circuito(circuitos, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        if not circuito:
-            circuito = buscar_circuito(circuitos, puntos[0][0], puntos[0][1])
         if not circuito:
             fuera[cat] += 1
             continue

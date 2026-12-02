@@ -60,7 +60,7 @@ La Action **Actualizar datos desde GeoGestión** (`.github/workflows/actualizar-
 Después de la descarga, `scripts/generar_electoral.py` arma `data/intervenciones-electoral.json`, que lee la app de análisis electoral (Google Apps Script) para el mapa y las cantidades por circuito.
 
 - Usa las categorías de esa app: Semáforos nuevos (solo tipo *Nuevos*), Refugios nuevos (comunes + inteligentes), Veredas saneadas, Plazas revalorizadas, Murales, Puntos verdes, Bolsones, Tulipanes, Botellones, Totem solar, Cuadras pavimentadas, Cuadras repavimentadas, Alumbrado público, El gas llega a tu casa y EDUCÁ.
-- El circuito se asigna por punto en polígono con `data/circuitos.geojson`; las cuadras toman el circuito de su punto medio. Lo que cae fuera de todos los circuitos no se publica.
+- El circuito se asigna con el mismo criterio que esta app: punto en polígono con `data/circuitos.geojson` y, si cae entre polígonos o fuera del límite, el circuito más cercano a menos de 500 m. Las cuadras toman el circuito del punto medio entre inicio y fin. Así las cantidades coinciden con las de la ficha técnica.
 - No necesita librerías externas. Si falla, la Action sigue y queda el archivo anterior.
 
 ### Cargar el usuario y la contraseña (una sola vez)
