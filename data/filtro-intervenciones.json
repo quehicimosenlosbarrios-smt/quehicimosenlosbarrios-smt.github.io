@@ -5,7 +5,7 @@
     { "mostrar_como": "Repavimentación", "programa": "Pavimentación", "indicadores": ["Repavimentación"], "estados": ["Finalizado"], "tipos": [] },
     { "mostrar_como": "Alumbrado público", "programa": "Alumbrado público", "indicadores": ["Columnas pintadas"], "estados": ["Ejecutado"], "tipos": [] },
     { "mostrar_como": "Plan veredas sanas", "programa": "Plan veredas sanas", "indicadores": ["Veredas reparadas"], "estados": ["Finalizado"], "tipos": [] },
-    { "mostrar_como": "Semáforos", "programa": "Semáforos", "indicadores": ["Complejos semafóricos"], "estados": ["Operativos"], "tipos": ["Nuevos"] },
+    { "mostrar_como": "Semáforos nuevos", "programa": "Semáforos", "indicadores": ["Complejos semafóricos"], "estados": ["Operativos"], "tipos": ["Nuevos"] },
     { "mostrar_como": "El gas llega a tu casa", "programa": "El gas llega a tu casa", "indicadores": ["Obras de gas"], "estados": [], "tipos": [] },
     { "mostrar_como": "Mapa verde", "programa": "Mapa verde", "indicadores": ["Puntos verdes fijos", "Bolsones", "Tulipanes", "Botellones", "Totem solar"], "estados": [], "tipos": [], "diferenciar_por": "indicador" },
     { "mostrar_como": "Plazas revalorizadas", "programa": "Plazas revalorizadas", "indicadores": ["Plazas revalorizadas"], "estados": ["Terminada"], "tipos": [] },

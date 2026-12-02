@@ -21,7 +21,7 @@ window.APP_CONFIG = {
   ordenIntervenciones: [
     "Pavimentación",
     "Repavimentación",
-    "Semáforos",
+    "Semáforos nuevos",
     "Plan veredas sanas",
     "Paños de hormigón",
     "El gas llega a tu casa",
@@ -38,7 +38,7 @@ window.APP_CONFIG = {
   estilos: {
     "Pavimentación":         { color: "#1b6e2e", icono: "img/iconos/pavimentacion.png" },
     "Repavimentación":       { color: "#7cb342", icono: "img/iconos/repavimentacion.png" },
-    "Semáforos":             { color: "#d32f2f", icono: "img/iconos/semaforos.png" },
+    "Semáforos nuevos":      { color: "#d32f2f", icono: "img/iconos/semaforos.png" },
     "Alumbrado público":     { color: "#f5a300", icono: "img/iconos/alumbrado-naranja.png" },
     "Refugios":              { color: "#3aa9e6", dibujo: "refugio", subgrupos: {
       "Inteligentes":        { color: "#3aa9e6", icono: "img/iconos/refugios-inteligentes.png" },

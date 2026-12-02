@@ -46,7 +46,7 @@ def categoria(fila):
         return "Cuadras pavimentadas"
     if intervencion == "repavimentacion":
         return "Cuadras repavimentadas"
-    if intervencion == "semaforos":
+    if intervencion in ("semaforos", "semaforos nuevos"):
         # en la app electoral solo se muestran los semáforos nuevos
         return "Semáforos nuevos" if tipo == "nuevos" else None
     if intervencion == "refugios":
