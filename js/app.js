@@ -374,7 +374,9 @@ function badge(t, size) {
   return '<span class="badge" style="background:' + t.color + ';width:' + size + 'px;height:' + size + 'px">' + iconSvg(t, Math.round(size * 0.66)) + '</span>';
 }
 // unidad en que se cuenta cada tipo: cuadras (líneas), la de config.js (p. ej. domicilios) o intervenciones
-function unitOf(t, line) { return line ? "cuadras" : t.unidad || "intervenciones"; }
+// en singular cuando la cantidad es 1 ("1 mural", "1 domicilio")
+var UNIDAD_1 = { cuadras: "cuadra", intervenciones: "intervención", domicilios: "domicilio", murales: "mural", "frentes de obra": "frente de obra", "instituciones visitadas": "institución visitada" };
+function unitOf(t, line, n) { var u = line ? "cuadras" : t.unidad || "intervenciones"; return n === 1 ? UNIDAD_1[u] || u : u; }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function km(m) { return fmt.format(Math.round(m / 100) / 10); }
 function byName(a, b) { return a.name.localeCompare(b.name, "es", { numeric: true }); }
@@ -1301,7 +1303,7 @@ function buildFicha() {
     var m2r = dpts.reduce(function (a, p) { return a + (p.type === t.id ? p.m2 || 0 : 0); }, 0);
     var tp = dpts.filter(function (p) { return p.type === t.id; }), line = isLine(t);
     var subs = t.subs ? '<div class="subline">' + t.subs.map(function (x) { var n = tp.filter(function (p) { return p.sub === x.name; }).length; return n ? '<span><i style="background:' + x.color + '"></i>' + esc(x.name) + ' ' + n + '</span>' : ''; }).join("") + '</div>' : '';
-    return '<tr><td><span class="tcell">' + badge(t, 20) + '<span>' + esc(t.name) + subs + '</span></span></td><td class="barcell"><div class="hbar" style="width:' + (tp.length / maxT * 100) + '%;background:' + t.color + '"></div></td><td class="r nw"><b>' + fmt.format(tp.length) + '</b>' + (line || t.unidad ? ' <small>' + unitOf(t, line) + '</small>' : '') + (m2r ? '<div class="eqp one">≈ ' + fmt.format(Math.round(m2r / 12)) + ' paños de 12 m²</div>' : '') + '</td><td class="r">' + barriosDe(tp) + '/' + nb + '</td></tr>';
+    return '<tr><td><span class="tcell">' + badge(t, 20) + '<span>' + esc(t.name) + subs + '</span></span></td><td class="barcell"><div class="hbar" style="width:' + (tp.length / maxT * 100) + '%;background:' + t.color + '"></div></td><td class="r nw"><b>' + fmt.format(tp.length) + '</b>' + (line || t.unidad ? ' <small>' + unitOf(t, line, tp.length) + '</small>' : '') + (m2r ? '<div class="eqp one">≈ ' + fmt.format(Math.round(m2r / 12)) + ' paños de 12 m²</div>' : '') + '</td><td class="r">' + barriosDe(tp) + '/' + nb + '</td></tr>';
   }).join("");
   pages.push(band(d, 'Resumen del ' + zw(d), nb + (nb === 1 ? ' barrio · ' : ' barrios · ') + fmt.format(dpts.length) + ' intervenciones municipales registradas') +
     '<div class="body">' +
@@ -1337,8 +1339,8 @@ function buildFicha() {
       '<div class="body">' +
       tiles(line
         ? [{ v: fmt.format(tp.length), l: "Cuadras" }, { v: km(m) + '<small> km</small>', l: "Extensión" }, { v: top ? esc(top.b.name) : "–", l: "Mayor concentración", txt: true }]
-        : m2 ? [{ v: fmt.format(tp.length), l: cap(unitOf(t, false)) }, { v: fmt.format(Math.round(m2)) + '<small> m²</small>', l: "Superficie de hormigón" }, { v: '<small>≈ </small>' + fmt.format(Math.round(m2 / 12)), l: "Paños (12 m² cada uno)" }, { v: top ? esc(top.b.name) : "–", l: "Mayor concentración", txt: true }]
-        : [{ v: fmt.format(tp.length), l: cap(unitOf(t, false)) }, { v: top ? esc(top.b.name) : "–", l: "Mayor concentración", txt: true }]) +
+        : m2 ? [{ v: fmt.format(tp.length), l: cap(unitOf(t, false, tp.length)) }, { v: fmt.format(Math.round(m2)) + '<small> m²</small>', l: "Superficie de hormigón" }, { v: '<small>≈ </small>' + fmt.format(Math.round(m2 / 12)), l: "Paños (12 m² cada uno)" }, { v: top ? esc(top.b.name) : "–", l: "Mayor concentración", txt: true }]
+        : [{ v: fmt.format(tp.length), l: cap(unitOf(t, false, tp.length)) }, { v: top ? esc(top.b.name) : "–", l: "Mayor concentración", txt: true }]) +
       '<div class="sh-map"><canvas data-map="' + t.id + '" width="1372" height="' + mapH + '"></canvas></div>' + legend +
       '<div><h3 class="sh-h3">Ranking de barrios</h3><table class="t' + (subs ? ' bysub' : '') + '"><thead><tr>' + thead + '</tr></thead><tbody>' + trows + '</tbody></table>' +
       '<p class="tnote">' + (subs ? '%' : 'Participación') + ': qué parte del total de ' + esc(t.name) + ' en ' + esc(d.name) + ' está en cada barrio.</p></div>' +
