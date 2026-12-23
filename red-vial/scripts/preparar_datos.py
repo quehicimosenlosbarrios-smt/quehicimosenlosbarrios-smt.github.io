@@ -2,7 +2,7 @@
 
 Uso:
   python scripts/preparar_datos.py --red red_vial_definitiva.gpkg --circuitos "CIRCUITOS_ELECTORALES.geojson" \
-      --censo "CENSO NACION.shp" --manzanas "MANZANAS CORREGIDAS.geojson"
+      --censo "poblacion_por_radio_censo_2022.shp" --manzanas "MANZANAS CORREGIDAS.geojson"
 
 Requiere geopandas. Todas las capas en EPSG:5345; la salida queda en WGS84.
 """
@@ -22,7 +22,11 @@ BORDE_M = 15          # una calle pegada al límite (hasta 15 m) se considera de
 MIN_LARGO = 0.5       # al menos la mitad de la cuadra tiene que estar en el barrio o sobre su borde
 MIN_CIRCUITO = 0.05   # se listan los circuitos con más del 5 % de la superficie del barrio
 MIN_CENSO = 0.5       # si el censo cubre menos de la mitad del barrio, la población queda sin dato
+MIN_MANZANAS = 0.4    # radio vecino con menos superficie de manzanas que esto: se reparte por superficie total
 DEPTO_CAPITAL = "90084"
+
+# columna de habitantes según la capa del censo: la de 2022 trae "total"; la de 2010, "totalpobl"
+POBLACION = {"total": 2022, "totalpobl": 2010}
 
 
 def largo_en(lineas, poligonos):
@@ -61,10 +65,15 @@ def asignar_barrio(red, barrios):
 
 def poblacion_por_barrio(barrios, censo, manzanas):
     """Reparte la población de cada radio censal entre sus manzanas, por superficie, y suma la parte que cae en cada barrio."""
-    p = gpd.overlay(manzanas[["geometry"]], censo[["link", "totalpobl", "geometry"]], how="intersection", keep_geom_type=True)
+    p = gpd.overlay(manzanas[["geometry"]], censo[["link", "hab", "geometry"]], how="intersection", keep_geom_type=True)
+    # radios de municipios vecinos que la capa de manzanas toca apenas: se reparten en toda su superficie,
+    # si no, toda su gente caería en las pocas manzanas del lado de la ciudad
+    con_manzana = (p.area.groupby(p.link).sum() / censo.set_index("link").area).reindex(censo.link).fillna(0).values
+    vecino = censo[~censo.link.astype(str).str.startswith(DEPTO_CAPITAL) & (con_manzana < MIN_MANZANAS)]
+    p = pd.concat([p[~p.link.isin(vecino.link)], vecino], ignore_index=True)
     p["total"] = p.area.groupby(p.link).transform("sum")
     q = gpd.overlay(p, barrios[["id_barrio", "geometry"]], how="intersection", keep_geom_type=True)
-    pob = (q.totalpobl * q.area / q.total).groupby(q.id_barrio).sum()
+    pob = (q.hab * q.area / q.total).groupby(q.id_barrio).sum()
     cobertura = barrios.intersection(censo.union_all()).area / barrios.area
     r = barrios.id_barrio.map(pob)
     return r.where(cobertura >= MIN_CENSO).round()
@@ -90,8 +99,13 @@ def main():
     red = gpd.read_file(a.red, layer="red_vial").to_crs(CRS)
     barrios = gpd.read_file(a.red, layer="barrios_resumen").to_crs(CRS)
     circ = gpd.read_file(a.circuitos).to_crs(CRS)
-    # el censo viene rotulado en POSGAR 94; coincide con 5345 a menos de un metro
+    # la capa de 2010 viene rotulada en POSGAR 94; coincide con 5345 a menos de un metro
     censo = gpd.read_file(a.censo).set_crs(CRS, allow_override=True)
+    columna = next((c for c in POBLACION if c in censo), None)
+    if columna is None:
+        raise SystemExit(f"La capa del censo no tiene columna de habitantes ({', '.join(POBLACION)})")
+    anio = POBLACION[columna]
+    censo = censo.rename(columns={columna: "hab"})[["link", "hab", "geometry"]]
     mz = gpd.read_file(a.manzanas).to_crs(CRS)
     if "estado_mz" in mz:
         mz = mz[(mz.tipo != "DEFINIR") & (mz.estado_mz != "NO_MANZANA")]
@@ -131,14 +145,14 @@ def main():
             pr["dentro_de"] = ids[contenidos[k]]
         feats.append({"type": "Feature", "properties": pr, "geometry": coords(wb.geometry.values[k])})
         fila = {"id_barrio": r.id_barrio, "barrio": nombre, "circuito_principal": cs[0][0] if cs else "", "circuitos": ", ".join(n for n, _ in cs),
-                "poblacion_censo_2010": pob, "superficie_km2": pr["superficie_km2"]}
+                f"poblacion_censo_{anio}": pob, "superficie_km2": pr["superficie_km2"]}
         for m, n in (("P", "pavimento"), ("C", "cordon_cuneta"), ("R", "ripio")):
             fila["cuadras_" + n], fila["km_" + n] = mat[m]["cuadras"], mat[m]["km"]
         fila["cuadras_total"] = sum(v["cuadras"] for v in mat.values())
         tabla.append(fila)
     guardar(salida / "barrios.geojson", {"type": "FeatureCollection", "features": feats})
     t = pd.DataFrame(tabla)
-    t["poblacion_censo_2010"] = t.poblacion_censo_2010.astype("Int64")
+    t[f"poblacion_censo_{anio}"] = t[f"poblacion_censo_{anio}"].astype("Int64")
     t.to_csv(salida / "resumen_barrios.csv", index=False, encoding="utf-8-sig", sep=";", decimal=",")
 
     wc = circ.to_crs(4326)
@@ -152,8 +166,8 @@ def main():
         lineas.append({"type": "Feature", "properties": {"id": red.id_tramo[k], "m": red.m[k], "b": bs}, "geometry": coords(shapely.force_2d(g))})
     guardar(salida / "red-vial.geojson", {"type": "FeatureCollection", "features": lineas})
 
-    ciudad = {"poblacion": int(censo[censo.link.astype(str).str.startswith(DEPTO_CAPITAL)].totalpobl.sum()),
-              "censo": 2010, "barrios": len(barrios), "cuadras_sin_barrio": int((principal < 0).sum()),
+    ciudad = {"poblacion": int(censo[censo.link.astype(str).str.startswith(DEPTO_CAPITAL)].hab.sum()),
+              "censo": anio, "barrios": len(barrios), "cuadras_sin_barrio": int((principal < 0).sum()),
               "red": {m: {"cuadras": int((red.m == m).sum()), "km": round(float(red.km[red.m == m].sum()), 3)} for m in "PCR"}}
     guardar(salida / "ciudad.json", ciudad)
     print(ciudad)

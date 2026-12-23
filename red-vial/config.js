@@ -20,5 +20,5 @@ window.APP_CONFIG = {
   },
 
   fuenteRed: "capa municipal de diciembre de 2026 (LiDAR, ortofoto y obras de la gestión).",
-  fuentePoblacion: "Censo 2010 (INDEC), estimada para el barrio según la superficie de sus manzanas."
+  fuentePoblacion: "Censo 2022 (INDEC), estimada para el barrio según la superficie de sus manzanas."
 };
