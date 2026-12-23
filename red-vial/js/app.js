@@ -151,6 +151,7 @@ function circuitosDetalle(b) { return b.circuitos.length < 2 ? "" : b.circuitos.
 function mostrar() {
   var b = POR_ID[state.barrio], red = b ? b.red : CIUDAD.red, t = totales(red), pob = b ? b.poblacion : CIUDAD.poblacion;
   $("zone-name").textContent = b ? b.rotulo : "Toda la ciudad";
+  $("k-total").textContent = fmt.format(t.cuadras); $("k-total-l").textContent = plural(t.cuadras, "cuadra", "cuadras") + " en total";
   ORDEN.forEach(function (m) { $("k-" + m).textContent = fmt.format(red[m].cuadras); });
   $("k-pob").textContent = pob == null ? "Sin dato" : fmt.format(pob); $("k-pob").classList.toggle("txt", pob == null);
   $("k-pob-l").textContent = plural(pob, "habitante", "habitantes") + " (Censo " + CIUDAD.censo + ")";
