@@ -19,7 +19,7 @@ function lista(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ")
 function traer(ruta) {
   // la vista previa en un solo archivo trae los datos adentro
   if (window.APP_DATOS && window.APP_DATOS[ruta]) return Promise.resolve(window.APP_DATOS[ruta]);
-  return fetch(ruta).then(function (r) { if (!r.ok) throw new Error("No se encontró " + ruta); return r.json(); });
+  return fetch(ruta, { cache: "no-cache" }).then(function (r) { if (!r.ok) throw new Error("No se encontró " + ruta); return r.json(); });
 }
 function poligonosDe(g) { return g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : (g.geometries || []).reduce(function (a, x) { return a.concat(/Polygon/.test(x.type) ? poligonosDe(x) : []); }, []); }
 function sumarCaja(b, p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); return b; }
